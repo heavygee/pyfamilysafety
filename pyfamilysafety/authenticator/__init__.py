@@ -135,6 +135,7 @@ class Authenticator:
                 url=TOKEN_ENDPOINT,
                 data=form
             )
+            # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure
             _LOGGER.debug(">> Token request response %s", tokens["status"])
             if tokens["status"] == 200:
                 self._access_token = tokens["json"]["access_token"]
@@ -162,8 +163,8 @@ class Authenticator:
                 url=TOKEN_ENDPOINT,
                 data=form
             )
+            # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure
             _LOGGER.debug(">> Token request response %s", tokens["status"])
-            _LOGGER.debug(">> Token response value %s", tokens)
             if tokens["status"] == 200:
                 self._access_token = tokens["json"]["access_token"]
                 self.expires = datetime.now() + timedelta(seconds=tokens["json"]["expires_in"])

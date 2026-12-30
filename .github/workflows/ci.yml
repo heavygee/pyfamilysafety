@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -e . "pytest>=8" "pytest-asyncio>=1"
+      - run: python -m compileall -q pyfamilysafety
+      - run: pytest test -q
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: docker run --rm -v "$PWD:/src" zricethezav/gitleaks:v8.30.1 git /src --log-opts=HEAD --redact
+
+  owasp-sast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.122.0 semgrep scan --error --config p/owasp-top-ten --config p/python --config p/secrets pyfamilysafety
+
+  ci:
+    if: always()
+    needs: [test, secret-scan, owasp-sast]
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}" = "false"
